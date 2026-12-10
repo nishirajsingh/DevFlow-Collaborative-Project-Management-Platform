@@ -13,7 +13,7 @@ Node.js 20+, npm 10+, Docker Desktop (recommended).
 
 ## Quick start
 1. Copy `server/.env.example` to `server/.env`.
-2. Start PostgreSQL: `docker compose up -d`.
+2. Start PostgreSQL: `docker compose up -d postgres`.
 3. Install dependencies: `npm install`.
 4. Generate Prisma client and migrate: `npm run db:generate && npm run db:migrate`.
 5. Start both apps: `npm run dev`.
@@ -27,3 +27,128 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md), choose an open issue, wait for assignme
 
 ## Project status
 This repository contains the initial working foundation. Features are intentionally divided into GitHub issues for student implementation.
+
+## Running DevFlow with Docker
+
+DevFlow supports containerized deployment using multi-stage Docker builds for the Express API and React frontend.
+
+### Prerequisites
+
+- Docker Desktop or Docker Engine
+- Docker Compose v2
+- Git
+
+### Environment setup
+
+Copy the root `.env.example` file to `.env`.
+
+```bash
+cp .env.example .env
+```
+
+For Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Configure a secure PostgreSQL password and a JWT secret containing at least 32 characters.
+
+Never commit the `.env` file.
+
+### Build and start
+
+From the repository root:
+
+```bash
+docker compose up --build -d
+```
+
+### Application URLs
+
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:8080 |
+| Express API | http://localhost:5000 |
+| API health | http://localhost:5000/api/health |
+| Frontend health | http://localhost:8080/health |
+| Proxied API health | http://localhost:8080/api/health |
+
+### Build images individually
+
+```bash
+docker build -f server/Dockerfile -t devflow-api .
+docker build -f client/Dockerfile -t devflow-frontend .
+```
+
+### Database initialization
+
+For local development, configure `server/.env` with the matching PostgreSQL credentials and run:
+
+```bash
+npm install
+npm run db:generate
+npm run db:migrate
+```
+
+Production deployments should apply committed database migrations using a dedicated migration workflow.
+
+### View service status
+
+```bash
+docker compose ps
+```
+
+### View logs
+
+```bash
+docker compose logs -f
+```
+
+### Run validation checks
+
+```bash
+docker compose config --quiet
+```
+
+Windows PowerShell smoke test:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/docker-smoke-test.ps1
+```
+
+### Stop services
+
+```bash
+docker compose down
+```
+
+PostgreSQL data is preserved in the named Docker volume.
+
+### Security
+
+- API and frontend containers run as non-root users.
+- Multi-stage builds exclude development dependencies from production runtimes.
+- Environment files are excluded from Docker build contexts.
+- Secrets are supplied at runtime.
+- PostgreSQL and the direct API port are bound to localhost.
+- Docker health checks monitor service availability.
+
+### Troubleshooting
+
+If a container fails to start, inspect its logs:
+
+```bash
+docker compose logs api
+docker compose logs frontend
+docker compose logs postgres
+```
+
+For port conflicts, change the relevant published port in the environment or Compose configuration.
+
+If dependencies change, regenerate and commit the root package lockfile before rebuilding.
+
+```bash
+docker compose build --no-cache
+docker compose up -d
+```
