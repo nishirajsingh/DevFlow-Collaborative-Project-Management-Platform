@@ -12,8 +12,8 @@ A student-built project management SaaS using **React + Node.js + Express + Post
 Node.js 20+, npm 10+, Docker Desktop (recommended).
 
 ## Quick start
-1. Copy `server/.env.example` to `server/.env` (see [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md) for variable details and production requirements).
-2. Start PostgreSQL: `docker compose up -d`.
+1. Copy `server/.env.example` to `server/.env` (see [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md) for variable details and production requirements). If using Docker Compose for PostgreSQL, also create a root `.env` from `.env.example` and set secure credentials.
+2. Start PostgreSQL: `docker compose up -d postgres`.
 3. Install dependencies: `npm install`.
 4. Generate Prisma client and migrate: `npm run db:generate && npm run db:migrate`.
 5. Start both apps: `npm run dev`.
@@ -93,7 +93,7 @@ npm run db:migrate
 
 Docker Compose runs a one-shot `migrate` service that executes `prisma migrate deploy` after PostgreSQL becomes healthy. The API starts only after migration succeeds; the frontend waits for the API health check. Check `docker compose logs migrate` on failure.
 
-**Migration ownership:** PR #88 proposes `server/prisma/migrations/0_init` as the single canonical baseline. This Docker PR intentionally contains no competing initial migration. Merge the approved canonical migration history (including `0_init`) before deploying the Docker changes. Do not deploy from a checkout without committed migrations.
+**Migration ownership:** PR #130 has been merged and owns the canonical baseline (`server/prisma/migrations/0_init`) and subsequent account-deactivation migration (`20261210052246_add_user_deactivation`). This Docker PR does not introduce a duplicate initial migration. The image builds include the committed migration history, and Compose runs `prisma migrate deploy` before allowing the API to start. Do not deploy from a checkout without the canonical committed migrations.
 
 **Existing databases:** If the original tables already exist but no Prisma migration history was recorded, first verify that the schema matches the canonical baseline, then a maintainer can mark that baseline as applied once with `npx prisma migrate resolve --applied 0_init` (from `server/`). Do not mark an incompatible schema as applied. If a local database already recorded the removed `20261210052822` migration, coordinate a migration-history repair with the maintainer; do not drop data or delete migration records blindly.
 
