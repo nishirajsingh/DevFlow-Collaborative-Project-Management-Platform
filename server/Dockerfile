@@ -22,7 +22,14 @@ RUN npm run db:generate --workspace=server
 # Validate backend source
 RUN npm run check --workspace=server
 
-# Remove development dependencies
+# Dedicated one-shot migration stage retains the Prisma CLI and committed SQL.
+FROM builder AS migrator
+WORKDIR /app/server
+USER node
+CMD ["../node_modules/.bin/prisma", "migrate", "deploy"]
+
+# The API runtime has only production dependencies.
+FROM builder AS production-deps
 RUN npm prune --omit=dev --workspace=server --include-workspace-root=false
 
 FROM node:22-bookworm-slim AS production
@@ -36,8 +43,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends openssl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder --chown=node:node /app/node_modules ./node_modules
-COPY --from=builder --chown=node:node /app/server ./server
+COPY --from=production-deps --chown=node:node /app/node_modules ./node_modules
+COPY --from=production-deps --chown=node:node /app/server ./server
 
 WORKDIR /app/server
 

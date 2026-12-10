@@ -20,6 +20,10 @@ Write-Host "Starting services..."
 docker compose up -d --wait --wait-timeout 120
 Assert-NativeSuccess "Services failed to become healthy"
 
+Write-Host "Checking Prisma migration status..."
+docker compose run --rm --no-deps migrate
+Assert-NativeSuccess "Prisma migrate deploy failed"
+
 Write-Host "Testing frontend..."
 $frontend = Invoke-WebRequest `
     -Uri "http://localhost:8080/" `

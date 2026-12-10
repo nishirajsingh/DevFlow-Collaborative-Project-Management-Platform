@@ -91,7 +91,13 @@ npm run db:generate
 npm run db:migrate
 ```
 
-Production deployments should apply committed database migrations using a dedicated migration workflow.
+Docker Compose runs a one-shot `migrate` service that executes `prisma migrate deploy` after PostgreSQL becomes healthy. The API starts only after migration succeeds; the frontend waits for the API health check. Check `docker compose logs migrate` on failure.
+
+**Migration ownership:** PR #88 proposes `server/prisma/migrations/0_init` as the single canonical baseline. This Docker PR intentionally contains no competing initial migration. Merge the approved canonical migration history (including `0_init`) before deploying the Docker changes. Do not deploy from a checkout without committed migrations.
+
+**Existing databases:** If the original tables already exist but no Prisma migration history was recorded, first verify that the schema matches the canonical baseline, then a maintainer can mark that baseline as applied once with `npx prisma migrate resolve --applied 0_init` (from `server/`). Do not mark an incompatible schema as applied. If a local database already recorded the removed `20261210052822` migration, coordinate a migration-history repair with the maintainer; do not drop data or delete migration records blindly.
+
+On a new database with the canonical migrations committed, `docker compose up --build -d --wait` initializes the schema automatically.
 
 ### View service status
 
@@ -140,6 +146,7 @@ If a container fails to start, inspect its logs:
 
 ```bash
 docker compose logs api
+docker compose logs migrate
 docker compose logs frontend
 docker compose logs postgres
 ```
